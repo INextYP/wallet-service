@@ -23,13 +23,32 @@ CREATE TABLE "transactions" (
     "id" SERIAL NOT NULL,
     "account_from" INTEGER,
     "account_to" INTEGER,
-    "amount" DOUBLE PRECISION NOT NULL,
+    "amount" BIGINT NOT NULL,
     "status" "transaction_status" NOT NULL,
     "parent_id" INTEGER,
+    "idempotency_key" TEXT,
     "created_at" TIMESTAMPTZ(3) NOT NULL,
 
     CONSTRAINT "transactions_pkey" PRIMARY KEY ("id")
 );
+
+-- CreateIndex
+CREATE INDEX "accounts_user_id_idx" ON "accounts"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "transactions_idempotency_key_key" ON "transactions"("idempotency_key");
+
+-- CreateIndex
+CREATE INDEX "transactions_account_from_idx" ON "transactions"("account_from");
+
+-- CreateIndex
+CREATE INDEX "transactions_account_to_idx" ON "transactions"("account_to");
+
+-- CreateIndex
+CREATE INDEX "transactions_parent_id_idx" ON "transactions"("parent_id");
+
+-- CreateIndex
+CREATE INDEX "transactions_created_at_idx" ON "transactions"("created_at");
 
 -- AddForeignKey
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
