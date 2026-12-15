@@ -1,23 +1,68 @@
-services:
+﻿services:
   db:
     image: postgres:19
     environment:
       POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wallet
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d wallet"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 5s
 
-  app:
-    build: .
+  migrate:
+    build:
+      context: .
+      target: migrate
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/wallet
     depends_on:
       db:
         condition: service_healthy
+    restart: "no"
+
+  app-1:
+    build:
+      context: .
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/wallet
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  app-2:
+    build:
+      context: .
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/wallet
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
 
   nginx:
     image: nginx:alpine
@@ -26,7 +71,12 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - app
+      app-1:
+        condition: service_healthy
+      app-2:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db-data:
+
