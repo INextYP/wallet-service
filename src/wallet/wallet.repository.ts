@@ -82,11 +82,14 @@ export class WalletRepository {
     };
   }
 
-  async accountSummaries(accountIds: number[]): Promise<AccountSummaryRow[]> {
+  async accountSummaries(
+    accountIds: number[],
+    db: Db = this.db,
+  ): Promise<AccountSummaryRow[]> {
     if (accountIds.length === 0) {
       return [];
     }
-    const rows = await this.prisma.$queryRaw<AccountSummarySqlRow[]>`
+    const rows = await db.$queryRaw<AccountSummarySqlRow[]>`
       SELECT
         a.id AS "accountId",
         COALESCE((

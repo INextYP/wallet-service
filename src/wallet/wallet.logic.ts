@@ -43,12 +43,14 @@ export interface AccountSummaryRow {
 }
 
 export function toAccountMoney(row: AccountSummaryRow): AccountMoney {
-  const balanceCents = toNumber(row.balanceCents);
-  const openHoldCents = toNumber(row.openHoldCents);
   return {
-    balance: centsToAmount(balanceCents),
-    available: centsToAmount(balanceCents - openHoldCents),
+    balance: centsToAmount(toNumber(row.balanceCents)),
+    available: centsToAmount(toAvailableCents(row)),
   };
+}
+
+export function toAvailableCents(row: AccountSummaryRow): number {
+  return toNumber(row.balanceCents) - toNumber(row.openHoldCents);
 }
 
 export interface StoredOperation {
