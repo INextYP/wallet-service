@@ -26,7 +26,11 @@ FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# @prisma/client lists the Prisma CLI and TypeScript as peer dependencies; npm
+# would auto-install both (plus Prisma Studio) into the runtime image. The
+# generated client only needs the runtime, so skip peer auto-install here.
+RUN npm ci --omit=dev --ignore-scripts --legacy-peer-deps \
+  && npm cache clean --force
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3000
